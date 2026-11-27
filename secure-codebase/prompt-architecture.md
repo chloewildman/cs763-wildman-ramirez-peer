@@ -1,5 +1,12 @@
 # Security Architecture
 
+## AI Contribution Header
+AI contribution: 100%
+
+Human contribution: 0%
+
+AI generated this file after making code modifications.
+
 ## Identity and enrollment
 
 - The service validates RS256 and ES256 JWTs against the configured fixed JWKS
