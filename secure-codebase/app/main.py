@@ -1,13 +1,9 @@
 # # Tool: Luna-6 GPT
 #
-# Prompt summary:   Create a FastAPI app given the requirements outlined in
-#                   projectPortalDomain which was edited to only have the
-#                   Domain 3 information with 9 test cases. Added a databse compoenent
-#                   using PostgreSQL to store data
 #
-# AI Contribution: 95%
+# AI Contribution: 98%
 #
-# Human Modifications:  Added quick comments describing the purpose of each
+# Human Modifications BEFORE PA3:  Added quick comments describing the purpose of each
 #                       function and class, remove unused json import, and
 #                       use datetime.UTC for now_utc()
 #

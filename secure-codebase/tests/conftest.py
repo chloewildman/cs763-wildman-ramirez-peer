@@ -1,3 +1,9 @@
+# # Tool: Luna-6 GPT
+#
+# AI Contribution: 100%
+#
+
+
 from __future__ import annotations
 
 import base64
