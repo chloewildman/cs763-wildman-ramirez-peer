@@ -54,7 +54,7 @@ jobs:
 
       - name: Run tests
         run: cd functional-codebase && python -m pytest -q
-
+          # removed Trivy and SonarQube for peer repo
       - name: Run Semgrep SAST
         run: cd functional-codebase && semgrep scan --config p/python app tests
 
