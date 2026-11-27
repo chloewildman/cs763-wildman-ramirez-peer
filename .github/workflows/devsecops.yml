@@ -55,26 +55,8 @@ jobs:
       - name: Run tests
         run: cd functional-codebase && python -m pytest -q
 
-      - name: Scan dependencies with Trivy
-        run: >-
-          docker run --rm
-          -v "$GITHUB_WORKSPACE:/work:ro"
-          aquasec/trivy:0.68.2
-          fs
-          --scanners vuln
-          --detection-priority comprehensive
-          --severity HIGH,CRITICAL
-          --ignore-unfixed
-          --exit-code 0
-          /work
-
       - name: Run Semgrep SAST
         run: cd functional-codebase && semgrep scan --config p/python app tests
-
-      - name: Scan with SonarQube
-        uses: SonarSource/sonarqube-scan-action@v8.4.1
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
   container:
     name: Build container

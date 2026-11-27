@@ -12,8 +12,8 @@ ENV VIRTUAL_ENV=/opt/venv
 RUN python -m venv "$VIRTUAL_ENV"
 ENV PATH="$VIRTUAL_ENV/bin:$PATH"
 
-WORKDIR /functional-codebase/build
-COPY functional-codebase/requirements.txt .
+WORKDIR /secure-codebase/build
+COPY secure-codebase/requirements.txt .
 RUN pip install --no-cache-dir --upgrade pip \
     && pip install --no-cache-dir -r requirements.txt
 
@@ -25,14 +25,14 @@ ENV VIRTUAL_ENV=/opt/venv \
     PYTHONUNBUFFERED=1
 
 COPY --from=builder /opt/venv /opt/venv
-WORKDIR /functional-codebase/app
-COPY functional-codebase/app ./app
+WORKDIR /secure-codebase/app
+COPY secure-codebase/app ./app
 
-WORKDIR /functional-codebase
-COPY functional-codebase/app ./app
+WORKDIR /secure-codebase
+COPY secure-codebase/app ./app
 RUN groupadd --system app \
     && useradd --system --gid app --home-dir /home/app app \
-    && chown -R app:app /functional-codebase
+    && chown -R app:app /secure-codebase
 
 USER app
 EXPOSE 8000

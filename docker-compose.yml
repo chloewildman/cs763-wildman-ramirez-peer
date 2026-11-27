@@ -7,16 +7,32 @@
 # Human Modifications: No changes were necessary
 
 services:
+  mock-token-issuer:
+    build:
+      context: ./secure-codebase/mock-token-issuer
+    ports:
+      - "127.0.0.1:9000:9000"
+    environment:
+      ISSUER: http://localhost:9000
+      AUDIENCE: cs763-api
+      ALG: RS256
+    volumes:
+      - issuer-keys:/app/keys
   app:
     build:
       context: .
       target: runtime
     environment:
       DATABASE_URL: "postgresql://eval_gateway:${POSTGRES_PASSWORD:-local-development-password}@db:5432/eval_gateway"
+      JWT_JWK_SET_URI: http://mock-token-issuer:9000/.well-known/jwks.json
+      JWT_ISSUER: http://localhost:9000
+      JWT_AUDIENCE: cs763-api
     ports:
       - "8000:8000"
     depends_on:
       db:
+        condition: service_healthy
+      mock-token-issuer:
         condition: service_healthy
     init: true
     read_only: true
@@ -36,6 +52,7 @@ services:
       timeout: 3s
       start_period: 5s
       retries: 3
+
   db:
     image: postgres:17-alpine
     environment:
@@ -53,3 +70,4 @@ services:
 
 volumes:
   postgres_data:
+  issuer-keys:
