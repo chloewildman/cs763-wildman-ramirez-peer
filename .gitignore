@@ -1,1 +1,6 @@
 /secure-codebase/mock-token-issuer/keys/
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]

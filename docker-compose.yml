@@ -16,6 +16,7 @@ services:
       ISSUER: http://localhost:9000
       AUDIENCE: cs763-api
       ALG: RS256
+      ISSUE_SECRET: ${TOKEN_ISSUER_SECRET:?Set TOKEN_ISSUER_SECRET in .env or the environment}
     volumes:
       - issuer-keys:/app/keys
   app:
@@ -23,10 +24,13 @@ services:
       context: .
       target: runtime
     environment:
-      DATABASE_URL: "postgresql://eval_gateway:${POSTGRES_PASSWORD:-local-development-password}@db:5432/eval_gateway"
+      DATABASE_URL: "postgresql://eval_gateway:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env or the environment}@db:5432/eval_gateway"
+      FIELD_ENCRYPTION_KEY: ${FIELD_ENCRYPTION_KEY:?Set FIELD_ENCRYPTION_KEY in .env or the environment}
       JWT_JWK_SET_URI: http://mock-token-issuer:9000/.well-known/jwks.json
       JWT_ISSUER: http://localhost:9000
       JWT_AUDIENCE: cs763-api
+      TOKEN_ISSUER_URL: http://mock-token-issuer:9000/token
+      TOKEN_ISSUER_SECRET: ${TOKEN_ISSUER_SECRET:?Set TOKEN_ISSUER_SECRET in .env or the environment}
     ports:
       - "8000:8000"
     depends_on:
@@ -47,7 +51,7 @@ services:
         - CMD
         - python
         - -c
-        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"
+        - "import socket; socket.create_connection(('127.0.0.1', 8000), timeout=2).close()"
       interval: 30s
       timeout: 3s
       start_period: 5s
@@ -58,7 +62,7 @@ services:
     environment:
       POSTGRES_DB: eval_gateway
       POSTGRES_USER: eval_gateway
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-development-password}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env or the environment}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:

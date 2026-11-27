@@ -10,37 +10,39 @@
 #                       moved import for TestClient bc of lint error
 #
 
-from copy import deepcopy
+from collections.abc import Callable
 
-import pytest
-from app.main import API_PREFIX, app, create_store
+from app.main import API_PREFIX, app
 from fastapi.testclient import TestClient
-
-client = TestClient(app)
-
-
-# reset the store before ea test
-@pytest.fixture(autouse=True)
-def reset_store() -> None:
-    app.state.store = deepcopy(create_store())
 
 
 # retrieve a submitted evaluation for a project
-def test_retrieving_a_submitted_evaluation() -> None:
-    response = client.get(f"{API_PREFIX}/projects/project-101/reviews")
+def test_retrieving_a_submitted_evaluation(
+    client: TestClient, auth_headers: Callable[[str, list[str]], dict[str, str]]
+) -> None:
+    response = client.get(
+        f"{API_PREFIX}/projects/project-101/reviews",
+        headers=auth_headers("faculty.alice", ["faculty_instructor"]),
+    )
 
     assert response.status_code == 200
     reviews = response.json()
     assert {review["review_id"] for review in reviews} == {"review-101", "review-102"}
     assert all(review["scores"] for review in reviews)
+    peer_review = next(
+        review for review in reviews if review["review_id"] == "review-102"
+    )
+    assert "reviewer_sub" not in peer_review
 
 
 # submit an individual evaluation
-def test_submitting_an_individual_evaluation() -> None:
+def test_submitting_an_individual_evaluation(
+    client: TestClient, auth_headers: Callable[[str, list[str]], dict[str, str]]
+) -> None:
     response = client.post(
         f"{API_PREFIX}/projects/project-101/reviews",
+        headers=auth_headers("student.carol", ["student_peer"]),
         json={
-            "reviewer_role": "student_peer",
             "scores": [
                 {
                     "criterion_id": "criterion-analysis",
@@ -60,14 +62,18 @@ def test_submitting_an_individual_evaluation() -> None:
     review = response.json()
     assert review["project_id"] == "project-101"
     assert review["reviewer_role"] == "student_peer"
+    assert review["reviewer_sub"] == "student.carol"
     assert review["scores"][0]["feedback"] == "Reasoning is clear."
     assert "reviewer_id" not in review
 
 
 # edit a rubric that is not in use
-def test_editing_a_rubric_that_is_not_in_use() -> None:
+def test_editing_a_rubric_that_is_not_in_use(
+    client: TestClient, auth_headers: Callable[[str, list[str]], dict[str, str]]
+) -> None:
     response = client.put(
         f"{API_PREFIX}/rubrics/rubric-102",
+        headers=auth_headers("admin", ["admin"]),
         json={"name": "Updated rubric", "description": "Updated description."},
     )
 
@@ -77,17 +83,25 @@ def test_editing_a_rubric_that_is_not_in_use() -> None:
 
 
 # delete a rubric that is not in use
-def test_deleting_a_rubric_that_is_not_in_use() -> None:
-    response = client.delete(f"{API_PREFIX}/rubrics/rubric-102")
+def test_deleting_a_rubric_that_is_not_in_use(
+    client: TestClient, auth_headers: Callable[[str, list[str]], dict[str, str]]
+) -> None:
+    response = client.delete(
+        f"{API_PREFIX}/rubrics/rubric-102",
+        headers=auth_headers("admin", ["admin"]),
+    )
 
     assert response.status_code == 204
     assert "rubric-102" not in app.state.store["rubrics"]
 
 
 # create a new evaluation schema
-def test_creating_an_evaluation_schema() -> None:
+def test_creating_an_evaluation_schema(
+    client: TestClient, auth_headers: Callable[[str, list[str]], dict[str, str]]
+) -> None:
     response = client.post(
         f"{API_PREFIX}/rubrics",
+        headers=auth_headers("admin", ["admin"]),
         json={
             "name": "CS503 rubric",
             "description": "Rubric for the CS503 course.",
@@ -117,8 +131,13 @@ def test_creating_an_evaluation_schema() -> None:
 
 
 # retrieve an aggregated summary report for a project
-def test_retrieving_an_aggregated_summary_report_for_a_project() -> None:
-    response = client.get(f"{API_PREFIX}/projects/project-101/summary")
+def test_retrieving_an_aggregated_summary_report_for_a_project(
+    client: TestClient, auth_headers: Callable[[str, list[str]], dict[str, str]]
+) -> None:
+    response = client.get(
+        f"{API_PREFIX}/projects/project-101/summary",
+        headers=auth_headers("faculty.alice", ["faculty_instructor"]),
+    )
 
     assert response.status_code == 200
     summary = response.json()
@@ -135,8 +154,13 @@ def test_retrieving_an_aggregated_summary_report_for_a_project() -> None:
 
 
 # retrieve a specific review for a project
-def test_retrieving_a_specific_review_for_a_project() -> None:
-    response = client.get(f"{API_PREFIX}/projects/project-101/reviews/review-101")
+def test_retrieving_a_specific_review_for_a_project(
+    client: TestClient, auth_headers: Callable[[str, list[str]], dict[str, str]]
+) -> None:
+    response = client.get(
+        f"{API_PREFIX}/projects/project-101/reviews/review-101",
+        headers=auth_headers("faculty.alice", ["faculty_instructor"]),
+    )
 
     assert response.status_code == 200
     review = response.json()
@@ -145,9 +169,12 @@ def test_retrieving_a_specific_review_for_a_project() -> None:
 
 
 # edit a specific review for a project
-def test_editing_a_specific_review_for_a_project() -> None:
+def test_editing_a_specific_review_for_a_project(
+    client: TestClient, auth_headers: Callable[[str, list[str]], dict[str, str]]
+) -> None:
     response = client.put(
         f"{API_PREFIX}/projects/project-101/reviews/review-101",
+        headers=auth_headers("faculty.alice", ["faculty_instructor"]),
         json={
             "scores": [
                 {
@@ -171,8 +198,13 @@ def test_editing_a_specific_review_for_a_project() -> None:
 
 
 # remove a specific review for a project
-def test_removing_a_specific_review_for_a_project() -> None:
-    response = client.delete(f"{API_PREFIX}/projects/project-101/reviews/review-101")
+def test_removing_a_specific_review_for_a_project(
+    client: TestClient, auth_headers: Callable[[str, list[str]], dict[str, str]]
+) -> None:
+    response = client.delete(
+        f"{API_PREFIX}/projects/project-101/reviews/review-101",
+        headers=auth_headers("faculty.alice", ["faculty_instructor"]),
+    )
 
     assert response.status_code == 204
     assert "review-101" not in app.state.store["reviews"]
